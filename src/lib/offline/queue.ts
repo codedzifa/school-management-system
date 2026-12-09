@@ -59,12 +59,16 @@ function emit() {
 
 export function subscribe(l: Listener) {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
 }
 
 export function onResult(l: (m: QueuedMutation, r: SyncResult) => void) {
   resultListeners.add(l);
-  return () => resultListeners.delete(l);
+  return () => {
+    resultListeners.delete(l);
+  };
 }
 
 export async function allMutations(): Promise<QueuedMutation[]> {

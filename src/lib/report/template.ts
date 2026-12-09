@@ -105,7 +105,7 @@ export function defaultLayout(): ReportLayout {
           { key: "remark", label: "Remarks" },
         ],
       },
-      { type: "summary", items: ["total", "average", "position", "class_average"] },
+      { type: "summary", items: ["total", "average", "aggregate", "position", "class_average"] },
       { type: "attendance" },
       {
         type: "ratings",
