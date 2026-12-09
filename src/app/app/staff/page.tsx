@@ -17,9 +17,12 @@ export default async function StaffPage() {
         actions={
           <>
             {v.permissions.has("data.export") && (
+              <>
+{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from a route handler */}
               <a className={buttonClass("secondary")} href="/api/export/staff">
                 Export CSV
               </a>
+</>
             )}
             {v.permissions.has("staff.manage") && <LinkButton href="/app/staff/new">Register staff</LinkButton>}
           </>

@@ -13,7 +13,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const v = await requireSchool();
   const sp = await searchParams;
   const today = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+  const from = daysAgo(45);
   const presentCodes = v.school.settings.attendanceCodes.filter((c) => c.countsPresent).map((c) => c.code);
   const { d, trend, term, perf } = await tenant(v, async (tx) => {
     const term = await currentTerm(tx);
@@ -95,4 +95,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
     </div>
   );
+}
+
+function daysAgo(n: number) {
+  return new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 }

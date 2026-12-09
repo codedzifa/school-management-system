@@ -160,7 +160,6 @@ export function initials(name: string) {
 
 export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" width={size} height={size} className="rounded-full object-cover ring-1 ring-slate-200" style={{ width: size, height: size }} />;
   }
   return (

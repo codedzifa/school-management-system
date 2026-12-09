@@ -7,6 +7,7 @@ import { z } from "zod";
 import { platformDb, schema } from "@/db";
 import { hashPassword, passwordProblem } from "../passwords";
 import { bootstrapSchool } from "./bootstrap";
+import { quoteSubscription, type BillingCycle, type PlanPricing, type Quote } from "@/lib/pricing";
 
 export const registerSchoolInput = z.object({
   schoolName: z.string().trim().min(3).max(120),
@@ -247,4 +248,58 @@ export async function listSchools() {
 
 export async function recentPlatformAudit(limit = 20) {
   return platformDb.select().from(schema.platformAuditLogs).orderBy(desc(schema.platformAuditLogs.createdAt)).limit(limit);
+}
+
+export function planPricing(p: typeof schema.plans.$inferSelect): PlanPricing {
+  return {
+    currency: p.currency,
+    baseFeeMonthly: Number(p.baseFeeMonthly),
+    perStudentMonthly: Number(p.perStudentMonthly),
+    studentLimit: p.studentLimit,
+    billingCycles: (p.billingCycles ?? {}) as PlanPricing["billingCycles"],
+  };
+}
+
+/** One school's subscription: current plan, price quote, feature list and history. Read-only. */
+export async function schoolSubscription(schoolId: string) {
+  const history = await platformDb
+    .select({ sub: schema.subscriptions, plan: schema.plans })
+    .from(schema.subscriptions)
+    .innerJoin(schema.plans, eq(schema.plans.id, schema.subscriptions.planId))
+    .where(eq(schema.subscriptions.schoolId, schoolId))
+    .orderBy(desc(schema.subscriptions.startsAt));
+  const current = history.find((h) => !h.sub.endedAt) ?? null;
+  const [students] = await platformDb
+    .select({ n: count() })
+    .from(schema.students)
+    .where(and(eq(schema.students.schoolId, schoolId), eq(schema.students.status, "active")));
+  const plans = await platformDb.select().from(schema.plans).where(eq(schema.plans.isActive, true)).orderBy(schema.plans.tier);
+  const pf = await platformDb.select().from(schema.planFeatures);
+  const overrides = await platformDb.select().from(schema.schoolFeatureOverrides).where(eq(schema.schoolFeatureOverrides.schoolId, schoolId));
+  const featuresOf = (planId: string) => pf.filter((f) => f.planId === planId).map((f) => f.featureCode);
+  let quote: Quote | null = null;
+  if (current) {
+    try {
+      quote = quoteSubscription(planPricing(current.plan), students.n, current.sub.billingCycle as BillingCycle, Number(current.sub.discountPct));
+    } catch {
+      quote = quoteSubscription(planPricing(current.plan), students.n, "monthly", Number(current.sub.discountPct));
+    }
+  }
+  return { current, history, activeStudents: students.n, quote, plans: plans.map((p) => ({ ...p, features: featuresOf(p.id), pricing: planPricing(p) })), overrides };
+}
+
+export async function schoolDetail(schoolId: string) {
+  const [school] = await platformDb.select().from(schema.schools).where(eq(schema.schools.id, schoolId));
+  if (!school) return null;
+  const admins = await platformDb
+    .select({ id: schema.users.id, fullName: schema.users.fullName, username: schema.users.username, email: schema.users.email, roles: schema.users.roles, lastLoginAt: schema.users.lastLoginAt })
+    .from(schema.users)
+    .where(and(eq(schema.users.schoolId, schoolId), sql`${schema.users.roles} && array['proprietor','headteacher','school_admin']::text[]`));
+  const audit = await platformDb
+    .select()
+    .from(schema.platformAuditLogs)
+    .where(eq(schema.platformAuditLogs.entityId, schoolId))
+    .orderBy(desc(schema.platformAuditLogs.createdAt))
+    .limit(30);
+  return { school, admins, audit, ...(await schoolSubscription(schoolId)) };
 }

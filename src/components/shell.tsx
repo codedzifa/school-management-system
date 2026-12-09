@@ -96,7 +96,27 @@ export function Shell({
             <Link href="/account/password" className="rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100">
               Password
             </Link>
-            <form action={logoutAction}>
+            <form
+              action={logoutAction}
+              onSubmit={(e) => {
+                const form = e.currentTarget;
+                if (form.dataset.cleared) return;
+                e.preventDefault();
+                void (async () => {
+                  try {
+                    const { clearLocalData } = await import("@/lib/offline/queue");
+                    if (!(await clearLocalData(false))) {
+                      if (!window.confirm("Some attendance or marks saved on this device have not reached the server yet. Signing out now will discard them. Sign out anyway?")) return;
+                      await clearLocalData(true);
+                    }
+                  } catch {
+                    /* IndexedDB unavailable: nothing stored locally */
+                  }
+                  form.dataset.cleared = "1";
+                  form.requestSubmit();
+                })();
+              }}
+            >
               <button className="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">Sign out</button>
             </form>
           </div>
@@ -111,7 +131,6 @@ function BrandBlock({ brand }: { brand: { name: string; subtitle?: string; logoU
   return (
     <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
       {brand.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img src={brand.logoUrl} alt="" className="h-10 w-10 rounded-lg bg-white object-contain p-0.5" />
       ) : (
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/15 text-sm font-bold text-white">

@@ -46,7 +46,9 @@ export function MarkSheet({
     return c;
   });
   const cellsRef = useRef(cells);
-  cellsRef.current = cells;
+  useEffect(() => {
+    cellsRef.current = cells;
+  }, [cells]);
   const columns = useMemo(() => components.flatMap((c) => Array.from({ length: c.itemCount }, (_, i) => ({ comp: c, item: i + 1 }))), [components]);
 
   useEffect(() => {

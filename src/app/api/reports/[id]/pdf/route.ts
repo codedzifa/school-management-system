@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const rep = await reportById(tx, id);
     if (!rep) return null;
     if (v.permissions.has("reports.view")) return rep;
-    if (v.permissions.has("portal.parent") && rep.status === "published") {
+    if (v.permissions.has("portal.parent") && v.features.has("parent_portal") && rep.status === "published") {
       try {
         await assertParentOf(tx, v.userId, rep.studentId);
         return rep;

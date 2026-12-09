@@ -105,7 +105,7 @@ export function SchemeEditor({
           <Button type="button" variant="secondary" size="sm" onClick={() => setComps((cs) => [...cs, { name: "", shortName: "", category: "continuous", weight: 0, maxScore: 100, itemCount: 1, aggregation: "average", bestOf: null }])}>
             Add component
           </Button>
-          <p className="text-xs text-slate-500">Each component's score is converted to its weight, e.g. 15/20 in a 30% component contributes 22.5. Components with marks already entered cannot be removed.</p>
+          <p className="text-xs text-slate-500">Each component&apos;s score is converted to its weight, e.g. 15/20 in a 30% component contributes 22.5. Components with marks already entered cannot be removed.</p>
         </div>
       </Card>
 

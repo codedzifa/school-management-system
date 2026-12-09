@@ -25,9 +25,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             {v.permissions.has("data.export") && (
+              <>
+{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from a route handler */}
               <a className={buttonClass("secondary")} href="/api/export/students">
                 Export CSV
               </a>
+</>
             )}
             {v.permissions.has("students.manage") && <LinkButton href="/app/students/new">Admit student</LinkButton>}
           </>

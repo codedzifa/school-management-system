@@ -37,9 +37,13 @@ export function Register({ classId, className, initialDate, initialRows, codes, 
   const [source, setSource] = useState<"server" | "device">("server");
   const [loading, setLoading] = useState(false);
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
   const dateRef = useRef(date);
-  dateRef.current = date;
+  useEffect(() => {
+    dateRef.current = date;
+  }, [date]);
 
   const persist = useCallback(
     (d: string, rs: Row[]) => {

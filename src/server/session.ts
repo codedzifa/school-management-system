@@ -56,6 +56,9 @@ export interface SchoolInfo {
   address: string | null;
   phone: string | null;
   email: string | null;
+  website: string | null;
+  city: string | null;
+  region: string | null;
   logoKey: string | null;
   primaryColor: string;
   secondaryColor: string;

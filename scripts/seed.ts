@@ -8,6 +8,9 @@
  * All prices below are placeholder values the Super Admin edits in the app.
  */
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { copyFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { closeDb, platformDb, schema, withTenant } from "../src/db";
 import { FEATURES } from "../src/lib/features";
@@ -61,6 +64,9 @@ const PLANS = [
   },
 ];
 
+/** SEED_DEMO=false: production bootstrap (features, packages, Super Admin) without demo schools. */
+const SEED_DEMO = process.env.SEED_DEMO !== "false";
+
 async function seedPlatform() {
   for (const [code, f] of Object.entries(FEATURES)) {
     await platformDb
@@ -89,8 +95,11 @@ async function seedPlatform() {
           })
           .returning()
       )[0].id;
-    await platformDb.delete(schema.planFeatures).where(eq(schema.planFeatures.planId, planId));
-    await platformDb.insert(schema.planFeatures).values(p.features.map((featureCode) => ({ planId, featureCode })));
+    // Never overwrite a live platform's package contents; only set them on first creation (or in demo mode).
+    if (!existing || SEED_DEMO) {
+      await platformDb.delete(schema.planFeatures).where(eq(schema.planFeatures.planId, planId));
+      await platformDb.insert(schema.planFeatures).values(p.features.map((featureCode) => ({ planId, featureCode })));
+    }
   }
   const email = process.env.SUPERADMIN_EMAIL ?? "admin@platform.local";
   const password = process.env.SUPERADMIN_PASSWORD ?? "ChangeMe!2026";
@@ -130,6 +139,7 @@ async function seedDemoSchool() {
     .set({
       motto: "Knowledge, Discipline and Service",
       address: "12 Adom Hills Road, East Legon, Accra",
+      logoKey: await seedLogo(school.id),
       primaryColor: "#0f4c81",
       secondaryColor: "#d4a017",
       settings: { ...DEFAULT_SETTINGS, studentIdFormat: "ADH/{YY}/{SEQ:4}", staffIdFormat: "ADH-T{SEQ:3}", headTitle: "Headmistress", headName: "Mrs. Abena Owusu" },
@@ -313,7 +323,7 @@ async function seedDemoSchool() {
             hometown: pick(["Kumasi", "Ho", "Cape Coast", "Koforidua", "Tamale", "Accra", "Takoradi", "Sunyani", "Keta"]),
             religion: pick(["Christian", "Christian", "Christian", "Muslim"]),
             address: `${between(1, 99)} ${pick(["Lagos Avenue", "Boundary Road", "Spintex Road", "Ashaley Botwe", "Madina Estates"])}, Accra`,
-            admissionDate: `20${between(19, 25)}-09-0${between(1, 9)}`,
+            admissionDate: `20${between(19, 26)}-09-0${between(1, 8)}`,
             currentClassId: c.id,
             medical: rnd() < 0.15 ? { allergies: pick(["Peanuts", "Penicillin", "Dust"]), bloodGroup: pick(["O+", "A+", "B+"]) } : { bloodGroup: pick(["O+", "A+", "B+", "AB+"]) },
           },
@@ -446,8 +456,22 @@ async function seedSecondSchool() {
   });
 }
 
+/** Copy the demo crest into storage the same way an upload would be stored. */
+async function seedLogo(schoolId: string) {
+  const key = `${schoolId}/${randomUUID()}.png`;
+  const dest = path.join(path.resolve(process.env.STORAGE_DIR ?? "./storage"), key);
+  await mkdir(path.dirname(dest), { recursive: true });
+  await copyFile(path.join(import.meta.dirname, "assets", "adom-crest.png"), dest);
+  return key;
+}
+
 async function main() {
   const admin = await seedPlatform();
+  if (!SEED_DEMO) {
+    console.log(`Platform bootstrap complete (features, packages, Super Admin ${admin.email}). No demo data created.`);
+    await closeDb();
+    return;
+  }
   const demo = await seedDemoSchool();
   await seedSecondSchool();
   console.log(`
